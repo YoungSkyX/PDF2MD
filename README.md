@@ -81,6 +81,9 @@ python .\pdf_to_markdown.py --all
 
 # Convert a single file
 python .\pdf_to_markdown.py --file "MySlides.pdf"
+
+# Convert all and comment out processed PDFs
+python .\pdf_to_markdown.py --all --comment-out
 ```
 
 Tip: On Windows you can also adapt `Start.bat` to your setup (ensuring the Python path matches your folder structure).
@@ -113,6 +116,8 @@ Optional:
 --overlap          Overlap between chunks in characters (default 400)
 
 --suffix           Output file suffix (default .md, e.g., .mdx)
+
+--comment-out      After successful conversion, rename processed PDFs to '*.pdf.done'
 ```
 
 Output files are saved to `markdown_files/`, named after the PDF (e.g., `MySlides.md`).

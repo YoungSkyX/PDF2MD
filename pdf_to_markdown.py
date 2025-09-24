@@ -139,6 +139,21 @@ def save_markdown(content: str, out_path: Path) -> None:
 	out_path.parent.mkdir(parents=True, exist_ok=True)
 	out_path.write_text(content, encoding="utf-8")
 
+# rename processed pdf to skip next runs
+def comment_out_pdf(pdf_path: Path) -> Optional[Path]:
+	"""Rename a processed PDF to '<name>.pdf.done' (or with timestamp if exists)."""
+	try:
+		if not pdf_path.exists():
+			return None
+		target = pdf_path.with_name(pdf_path.name + ".done")
+		if target.exists():
+			stamp = time.strftime("%Y%m%d-%H%M%S")
+			target = pdf_path.with_name(f"{pdf_path.name}.done.{stamp}")
+		pdf_path.rename(target)
+		return target
+	except Exception:
+		return None
+
 # comfirm api
 def get_client() -> Any:
 	if OpenAI is None:
@@ -171,12 +186,17 @@ def main():
 	parser.add_argument("--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE, help="Chunk size (characters)")
 	parser.add_argument("--overlap", type=int, default=DEFAULT_CHUNK_OVERLAP, help="Overlap between adjacent chunks (characters)")
 	parser.add_argument("--suffix", type=str, default=".md", help="Output file suffix, default .md")
+	parser.add_argument(
+		"--comment-out",
+		action="store_true",
+		help="After successful conversion, rename processed PDFs to '*.pdf.done' so they are skipped next runs",
+	)
 	args = parser.parse_args()
 
-    # get the ai model
+	# get the ai model
 	client = get_client()
 
-    # choose files
+	# choose files
 	targets: List[Path] = []
 	if args.all:
 		targets = list_pdfs()
@@ -190,7 +210,7 @@ def main():
 			sys.exit(1)
 		targets = [pdf_path]
 
-    # start pdf to md
+	# start pdf to md
 	for pdf in targets:
 		try:
 			md = convert_pdf_to_markdown(
@@ -203,6 +223,12 @@ def main():
 			out_file = (MD_DIR / f"{pdf.stem}{args.suffix}").resolve()
 			save_markdown(md, out_file)
 			print(f"Saved: {out_file}")
+			if args.comment_out:
+				new_path = comment_out_pdf(pdf)
+				if new_path:
+					print(f"Commented out: {new_path}")
+				else:
+					print(f"Warning: failed to comment out {pdf}")
 		except KeyboardInterrupt:
 			print("Interrupted by user.")
 			sys.exit(130)
